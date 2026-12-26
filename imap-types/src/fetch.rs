@@ -14,6 +14,10 @@ use bounded_static_derive::ToStatic;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "ext_gmail")]
+use crate::extensions::gmail::GmailLabel;
+#[cfg(feature = "ext_objectid")]
+use crate::extensions::objectid::ObjectId;
 use crate::{
     body::BodyStructure,
     core::{AString, NString, NString8, Vec1},
@@ -244,6 +248,60 @@ pub enum MessageDataItemName<'a> {
 
     #[cfg(feature = "ext_condstore_qresync")]
     ModSeq,
+
+    /// The id Gmail gives the message, the same in every mailbox it is in.
+    ///
+    /// ```imap
+    /// X-GM-MSGID
+    /// ```
+    #[cfg(feature = "ext_gmail")]
+    GmailMessageId,
+
+    /// The id of the Gmail thread the message is in.
+    ///
+    /// ```imap
+    /// X-GM-THRID
+    /// ```
+    #[cfg(feature = "ext_gmail")]
+    GmailThreadId,
+
+    /// The message's Gmail labels.
+    ///
+    /// ```imap
+    /// X-GM-LABELS
+    /// ```
+    #[cfg(feature = "ext_gmail")]
+    GmailLabels,
+
+    /// A short piece of the message's text (RFC 8970).
+    ///
+    /// With `lazy`, the server answers only with what it has at hand, and with `NIL` for a
+    /// message whose preview it would have to work out.
+    ///
+    /// ```imap
+    /// PREVIEW
+    /// PREVIEW (LAZY)
+    /// ```
+    #[cfg(feature = "ext_preview")]
+    Preview {
+        lazy: bool,
+    },
+
+    /// The message's object identifier (RFC 8474).
+    ///
+    /// ```imap
+    /// EMAILID
+    /// ```
+    #[cfg(feature = "ext_objectid")]
+    EmailId,
+
+    /// The object identifier of the message's thread (RFC 8474).
+    ///
+    /// ```imap
+    /// THREADID
+    /// ```
+    #[cfg(feature = "ext_objectid")]
+    ThreadId,
 }
 
 /// Message data item.
@@ -384,6 +442,57 @@ pub enum MessageDataItem<'a> {
 
     #[cfg(feature = "ext_condstore_qresync")]
     ModSeq(NonZeroU64),
+
+    /// The id Gmail gives the message, the same in every mailbox it is in.
+    ///
+    /// ```imap
+    /// X-GM-MSGID 1278455344230334865
+    /// ```
+    #[cfg(feature = "ext_gmail")]
+    GmailMessageId(u64),
+
+    /// The id of the Gmail thread the message is in.
+    ///
+    /// ```imap
+    /// X-GM-THRID 1278455344230334865
+    /// ```
+    #[cfg(feature = "ext_gmail")]
+    GmailThreadId(u64),
+
+    /// The message's Gmail labels.
+    ///
+    /// ```imap
+    /// X-GM-LABELS (\Inbox \Sent Important "Muy Importante")
+    /// ```
+    #[cfg(feature = "ext_gmail")]
+    GmailLabels(Vec<GmailLabel<'a>>),
+
+    /// A short piece of the message's text (RFC 8970), or `NIL` where the server has none to
+    /// give.
+    ///
+    /// ```imap
+    /// PREVIEW "Lorem ipsum dolor sit amet"
+    /// ```
+    #[cfg(feature = "ext_preview")]
+    Preview(NString<'a>),
+
+    /// The message's object identifier (RFC 8474).
+    ///
+    /// ```imap
+    /// EMAILID (M6d99ac3275bb4e)
+    /// ```
+    #[cfg(feature = "ext_objectid")]
+    EmailId(ObjectId<'a>),
+
+    /// The object identifier of the message's thread (RFC 8474), or `NIL` where the server
+    /// does not keep threads.
+    ///
+    /// ```imap
+    /// THREADID (T64b478a75b7ea9)
+    /// THREADID NIL
+    /// ```
+    #[cfg(feature = "ext_objectid")]
+    ThreadId(Option<ObjectId<'a>>),
 }
 
 /// A part specifier is either a part number or one of the following:

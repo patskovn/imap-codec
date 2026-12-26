@@ -22,7 +22,10 @@ use crate::{
     datetime::date_time,
     decode::IMAPResult,
     envelope::envelope,
-    extensions::binary::{literal8, partial, section_binary},
+    extensions::{
+        binary::{literal8, partial, section_binary},
+        fetch_items::{fetch_att_ext, msg_att_ext},
+    },
     flag::flag_fetch,
 };
 
@@ -115,6 +118,7 @@ pub(crate) fn fetch_att(input: &[u8]) -> IMAPResult<&[u8], MessageDataItemName> 
         value(MessageDataItemName::Rfc822, tag_no_case(b"RFC822")),
         #[cfg(feature = "ext_condstore_qresync")]
         value(MessageDataItemName::ModSeq, tag_no_case(b"MODSEQ")),
+        fetch_att_ext,
     ))(input)
 }
 
@@ -132,7 +136,7 @@ pub(crate) fn msg_att(
     delimited(
         tag(b"("),
         map(
-            separated_list1(sp, alt((msg_att_dynamic, msg_att_static))),
+            separated_list1(sp, alt((msg_att_dynamic, msg_att_static, msg_att_ext))),
             Vec1::unvalidated,
         ),
         tag(b")"),

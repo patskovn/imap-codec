@@ -1173,6 +1173,33 @@ impl EncodeIntoContext for MessageDataItemName<'_> {
             }
             #[cfg(feature = "ext_condstore_qresync")]
             MessageDataItemName::ModSeq => ctx.write_all(b"MODSEQ"),
+            #[cfg(feature = "ext_gmail")]
+            MessageDataItemName::GmailMessageId => ctx.write_all(b"X-GM-MSGID"),
+            #[cfg(feature = "ext_gmail")]
+            MessageDataItemName::GmailThreadId => ctx.write_all(b"X-GM-THRID"),
+            #[cfg(feature = "ext_gmail")]
+            MessageDataItemName::GmailLabels => ctx.write_all(b"X-GM-LABELS"),
+            #[cfg(feature = "ext_preview")]
+            MessageDataItemName::Preview { lazy: false } => ctx.write_all(b"PREVIEW"),
+            #[cfg(feature = "ext_preview")]
+            MessageDataItemName::Preview { lazy: true } => ctx.write_all(b"PREVIEW (LAZY)"),
+            #[cfg(feature = "ext_objectid")]
+            MessageDataItemName::EmailId => ctx.write_all(b"EMAILID"),
+            #[cfg(feature = "ext_objectid")]
+            MessageDataItemName::ThreadId => ctx.write_all(b"THREADID"),
+        }
+    }
+}
+
+#[cfg(feature = "ext_gmail")]
+impl EncodeIntoContext for imap_types::extensions::gmail::GmailLabel<'_> {
+    fn encode_ctx(&self, ctx: &mut EncodeContext) -> fmt::Result {
+        match self {
+            Self::System(name) => {
+                ctx.write_all(b"\\")?;
+                name.encode_ctx(ctx)
+            }
+            Self::User(name) => name.encode_ctx(ctx),
         }
     }
 }
@@ -1794,6 +1821,27 @@ impl EncodeIntoContext for MessageDataItem<'_> {
             }
             #[cfg(feature = "ext_condstore_qresync")]
             Self::ModSeq(value) => write!(ctx, "MODSEQ ({value})"),
+            #[cfg(feature = "ext_gmail")]
+            Self::GmailMessageId(value) => write!(ctx, "X-GM-MSGID {value}"),
+            #[cfg(feature = "ext_gmail")]
+            Self::GmailThreadId(value) => write!(ctx, "X-GM-THRID {value}"),
+            #[cfg(feature = "ext_gmail")]
+            Self::GmailLabels(labels) => {
+                ctx.write_all(b"X-GM-LABELS (")?;
+                join_serializable(labels, b" ", ctx)?;
+                ctx.write_all(b")")
+            }
+            #[cfg(feature = "ext_preview")]
+            Self::Preview(value) => {
+                ctx.write_all(b"PREVIEW ")?;
+                value.encode_ctx(ctx)
+            }
+            #[cfg(feature = "ext_objectid")]
+            Self::EmailId(value) => write!(ctx, "EMAILID ({})", value.inner()),
+            #[cfg(feature = "ext_objectid")]
+            Self::ThreadId(Some(value)) => write!(ctx, "THREADID ({})", value.inner()),
+            #[cfg(feature = "ext_objectid")]
+            Self::ThreadId(None) => ctx.write_all(b"THREADID NIL"),
         }
     }
 }
